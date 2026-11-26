@@ -14,6 +14,20 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.OUTPUT_DIR ?? "/output";
 const outFile = join(outDir, "entry.txt");
 
+// The competition requires exactly one sentence of 1-200 characters.
+// Refuse to write an entry that breaks the rule instead of silently
+// shipping an invalid file: a bad entry scores 0 and takes no prize.
+if (ENTRY.length < 1 || ENTRY.length > 200) {
+  throw new Error(`entry is ${ENTRY.length} chars, must be 1-200`);
+}
+if (ENTRY.includes("\n") || !ENTRY.trimEnd().endsWith(".")) {
+  throw new Error("entry must be a single sentence on one line");
+}
+const sentenceEnds = (ENTRY.match(/[.!?](\s|$)/g) ?? []).length;
+if (sentenceEnds !== 1) {
+  throw new Error(`entry has ${sentenceEnds} sentence ends, must be exactly 1`);
+}
+
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, ENTRY, "utf8");
 console.log(`wrote ${outFile} (${ENTRY.length} chars) from ${scriptDir}`);
